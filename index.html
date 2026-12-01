@@ -12,44 +12,48 @@ button{cursor:pointer}.p{background:#0f766e;color:#fff;border:0}.d{color:#b91c1c
 .big{font-size:24px;font-weight:bold;color:#0f766e}
 .it{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee;align-items:center}
 .it small{color:#666;display:block}.bar{height:8px;background:#0f766e;border-radius:4px;margin-top:3px}
-.m{display:flex;justify-content:space-between;align-items:center}
+#ov{display:none;position:fixed;inset:0;background:#0006;z-index:9}#dr{position:fixed;top:0;bottom:0;right:0;width:min(86vw,340px);background:#fff;overflow:auto;padding:12px;z-index:10;box-shadow:-2px 0 10px #0004}#dr button{display:block;width:100%;text-align:right;margin:6px 0}#dr .x{background:#f1f5f4}.nw{border-right:4px solid #0f766e;padding-right:6px;background:#f0fdfa}.m{display:flex;justify-content:space-between;align-items:center}
 @media(min-width:900px){.w{padding:24px}}
 </style></head><body><div class="w">
 <img src="header.jpg" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px">
-<h1>مدیریت فردی <small id="sy" style="font-size:12px;color:#666"></small></h1>
-<div class="c"><div class="r tabs"><button id="ke" class="on" onclick="setT('e')">خرج</button><button id="ki" onclick="setT('i')">درآمد</button></div><div class="r"><input id="am" type="text" inputmode="numeric" placeholder="مبلغ (تومان)"><select id="ct"></select></div>
+<h1><span>مدیریت فردی <small id="sy" style="font-size:12px;color:#666"></small></span><span><button onclick="openM()" style="position:relative">☰ منو<b id="bdg" style="display:none;position:absolute;top:-6px;left:-6px;background:#b91c1c;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px"></b></button></span></h1>
+<div id="pg" style="display:none"></div><div id="home"><div class="c"><div class="r tabs"><button id="ke" class="on" onclick="setT('e')">خرج</button><button id="ki" onclick="setT('i')">درآمد</button></div><div class="r"><input id="am" type="text" inputmode="numeric" placeholder="مبلغ (تومان)"><select id="ct"></select></div>
 <div class="r"><input id="nt" placeholder="توضیح (اختیاری)"></div>
 <div class="r"><input id="jy" type="number" placeholder="سال"><input id="jm" type="number" placeholder="ماه"><input id="jd" type="number" placeholder="روز"></div>
 <div class="r"><button class="p" onclick="add()">➕ ثبت</button><label style="flex:1;display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="rc" style="padding:0"> تکراری ماهانه</label></div></div>
 <div class="r tabs"><button id="t1" onclick="tab(1)">امروز</button><button id="t2" onclick="tab(2)">ماه</button><button id="t3" onclick="tab(3)">تنظیمات</button></div>
 <div id="v1"></div><div id="v3" style="display:none"></div><div id="v2" style="display:none"></div>
-<div class="c r"><button onclick="sync()">☁️ همگام‌سازی</button><button onclick="csv()">⬇️ خروجی اکسل</button></div>
+</div><div id="ov" onclick="if(event.target===this)closeM()"><div id="dr"></div></div>
 </div>
 <script>
 const CATS=['خوراک','حمل‌ونقل','خرید','قبوض','سلامت','تفریح','اجاره/قسط','سایر'];
 const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const S3H='gift.nodrive.ir',S3B='09391923535main',PFX='Personal/';
 const KEYS_LS='personalKeysV1';
-function getKeys(){let v=null;try{v=JSON.parse(localStorage.getItem(KEYS_LS)||'null')}catch(e){}if(v&&v.a&&v.s)return v;const a=(prompt('Access key را وارد کنید (فقط یک‌بار، روی همین دستگاه ذخیره می‌شود):')||'').trim(),s=(prompt('Secret key را وارد کنید:')||'').trim();if(!a||!s)throw Error('کلید وارد نشد');v={a,s};localStorage.setItem(KEYS_LS,JSON.stringify(v));return v}
-function resetKeys(){localStorage.removeItem(KEYS_LS);alert('کلیدها پاک شد. دفعه بعد دوباره پرسیده می‌شود.')}
-const K='personalExpV1';let D=JSON.parse(localStorage.getItem(K)||'{"items":[]}');D.rec=D.rec||[];D.bud=D.bud||{v:0,ts:0};let TY='e';let cur=null,TAB=1;
+function getKeys(){let v=null;try{v=JSON.parse(localStorage.getItem(KEYS_LS)||'null')}catch(e){}if(v&&v.a&&v.s)return v;throw Error('ابتدا از منو، «همگام‌سازی» کلیدها را وارد کنید')}
+function resetKeys(){localStorage.removeItem(KEYS_LS)}
+const K='personalExpV1';let D=JSON.parse(localStorage.getItem(K)||'{"items":[]}');D.rec=D.rec||[];D.bud=D.bud||{v:0,ts:0};D.tasks=D.tasks||[];D.nts=D.nts||[];D.mem=D.mem||[];const ME_K='personalMeV1',VER='1.2.0';let ME=localStorage.getItem(ME_K)||'';let REAL=ME;let TY='e';let cur=null,TAB=1;
 const $=i=>document.getElementById(i);
+function toast(m){let t=$('ts');if(!t){t=document.createElement('div');t.id='ts';t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+function P(title,fn){$('home').style.display='none';$('pg').style.display='';$('pg').innerHTML='<div class="c m"><b>'+title+'</b><button onclick="home()">⬅ بازگشت</button></div><div id="dc"></div>';scrollTo(0,0);if(fn)fn()}
+function home(){$('pg').style.display='none';$('home').style.display='';render();badge()}
 const nf=n=>Math.round(n).toLocaleString('fa-IR');
 const fa2en=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,٬،\s]/g,'');
 function today(){const p=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());const g=t=>+p.find(x=>x.type===t).value;return{y:g('year'),m:g('month'),d:g('day')}}
 function save(){localStorage.setItem(K,JSON.stringify(D));render()}
-function live(){return D.items.filter(x=>!x.del)}
+function live(){return D.items.filter(x=>!x.del&&(!x.u||x.u===ME))}
 function ex(L){return L.filter(x=>x.t!='i')}
 function inc(L){return L.filter(x=>x.t=='i')}
-function init(){$('ct').innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');const t=today();$('jy').value=t.y;$('jm').value=t.m;$('jd').value=t.d;cur={y:t.y,m:t.m};render()}
-function add(){const a=+fa2en($('am').value);if(!a||a<=0){alert('مبلغ را وارد کنید');return}
-const y=+$('jy').value,m=+$('jm').value,d=+$('jd').value;if(!(y>1300&&m>=1&&m<=12&&d>=1&&d<=31)){alert('تاریخ درست نیست');return}
-const c=TY=='i'?'درآمد':$('ct').value,n=$('nt').value.trim();D.items.push({id:uid(),a,c,n,y,m,d,t:TY,ts:Date.now()});if($('rc').checked){D.rec.push({id:uid(),a,c,n,d,t:TY,last:y+'/'+m,ts:Date.now()});$('rc').checked=false}
+function init(){if(!ME){P('خوش آمدید',()=>{$('dc').innerHTML='<div class="c"><div class="r"><input id="nm" placeholder="نام شما (مثلاً علی)"></div><button class="p" onclick="const v=$(\'nm\').value.trim();if(v){localStorage.setItem(ME_K,v);location.reload()}">ادامه</button></div>'});return}if(!D.mem.some(x=>x.n===ME)){D.mem.push({id:uid(),n:ME,ts:Date.now()});localStorage.setItem(K,JSON.stringify(D))}$('ct').innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');const t=today();$('jy').value=t.y;$('jm').value=t.m;$('jd').value=t.d;cur={y:t.y,m:t.m};render();badge()}
+function add(){const a=+fa2en($('am').value);if(!a||a<=0){toast('مبلغ را وارد کنید');return}
+const y=+$('jy').value,m=+$('jm').value,d=+$('jd').value;if(!(y>1300&&m>=1&&m<=12&&d>=1&&d<=31)){toast('تاریخ درست نیست');return}
+const c=TY=='i'?'درآمد':$('ct').value,n=$('nt').value.trim();D.items.push({id:uid(),u:ME,a,c,n,y,m,d,t:TY,ts:Date.now()});if($('rc').checked){D.rec.push({id:uid(),u:ME,a,c,n,d,t:TY,last:y+'/'+m,ts:Date.now()});$('rc').checked=false}
 $('am').value='';$('nt').value='';save()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function applyRec(){const t=today();let ch=0;D.rec.filter(r=>!r.del).forEach(r=>{let[y,m]=r.last.split('/').map(Number);for(let g=0;g<60;g++){m++;if(m>12){m=1;y++}if(y>t.y||(y==t.y&&(m>t.m||(m==t.m&&Math.min(r.d,29)>t.d))))break;D.items.push({id:uid(),a:r.a,c:r.c,n:(r.n||'')+' (تکراری)',y,m,d:Math.min(r.d,29),t:r.t,ts:Date.now()});r.last=y+'/'+m;r.ts=Date.now();ch=1}});if(ch)localStorage.setItem(K,JSON.stringify(D))}
+function applyRec(){const t=today();let ch=0;D.rec.filter(r=>!r.del&&(!r.u||r.u===ME)).forEach(r=>{let[y,m]=r.last.split('/').map(Number);for(let g=0;g<60;g++){m++;if(m>12){m=1;y++}if(y>t.y||(y==t.y&&(m>t.m||(m==t.m&&Math.min(r.d,29)>t.d))))break;D.items.push({id:uid(),u:ME,a:r.a,c:r.c,n:(r.n||'')+' (تکراری)',y,m,d:Math.min(r.d,29),t:r.t,ts:Date.now()});r.last=y+'/'+m;r.ts=Date.now();ch=1}});if(ch)localStorage.setItem(K,JSON.stringify(D))}
 function del(id){if(!confirm('حذف شود؟'))return;const x=D.items.find(i=>i.id===id);x.del=1;x.ts=Date.now();save()}
-function edit(id){const x=D.items.find(i=>i.id===id);const v=prompt('مبلغ جدید (تومان):',x.a);if(v===null)return;const a=+fa2en(v);if(!a)return;x.a=a;const n=prompt('توضیح:',x.n||'');if(n!==null)x.n=n;x.ts=Date.now();save()}
+function edit(id){const x=D.items.find(i=>i.id===id);P('ویرایش',()=>{$('dc').innerHTML='<div class="c"><div class="r"><input id="ea" value="'+x.a+'" inputmode="numeric" placeholder="مبلغ (تومان)"></div><div class="r"><input id="en" value="'+esc(x.n||'').replace(/"/g,'&quot;')+'" placeholder="توضیح"></div><button class="p" onclick="saveE(\''+id+'\')">ذخیره</button></div>'})}
+function saveE(id){const x=D.items.find(i=>i.id===id),a=+fa2en($('ea').value);if(!a){toast('مبلغ درست نیست');return}x.a=a;x.n=$('en').value;x.ts=Date.now();save();home()}
 function row(x){return'<div class="it"><div><b style="color:'+(x.t=='i'?'#15803d':'#111')+'">'+(x.t=='i'?'+':'')+nf(x.a)+'</b> تومان — '+x.c+(x.n?'<small>'+x.n.replace(/</g,'&lt;')+'</small>':'')+'<small>'+x.y+'/'+x.m+'/'+x.d+'</small></div><div><button onclick="edit(\''+x.id+'\')">✏️</button> <button class="d" onclick="del(\''+x.id+'\')">🗑</button></div></div>'}
 function tab(n){TAB=n;render()}
 function setT(t){TY=t;$('ke').className=t=='e'?'on':'';$('ki').className=t=='i'?'on':''}
@@ -64,12 +68,41 @@ r3();$('v2').innerHTML='<div class="c"><div class="m"><button onclick="mv(-1)">�
 +'<div>جمع ماه</div><div class="big">'+nf(tot)+' تومان</div>'+(bv?'<div style="margin-top:6px;color:'+(pc>=100?'#b91c1c':pc>=80?'#b45309':'#0f766e')+'">'+(pc>=100?'⛔ بودجه تمام شد! ':pc>=80?'⚠️ نزدیک سقف بودجه: ':'بودجه: ')+Math.round(pc)+'٪ از '+nf(bv)+'</div><div class="bar" style="width:'+Math.min(pc,100)+'%;background:'+(pc>=100?'#b91c1c':pc>=80?'#f59e0b':'#0f766e')+'"></div>':'')+'<div style="margin-top:6px">درآمد: <b style="color:#15803d">'+nf(im)+'</b> • مانده: <b>'+nf(im-tot)+'</b></div><small>'+nf(ms.length)+' مورد'+(days?' • میانگین روزانه '+nf(tot/days):'')+'</small></div>'
 +'<div class="c"><b>به تفکیک دسته</b>'+(cs.map(([k,v])=>'<div class="it" style="display:block"><div class="m"><span>'+k+'</span><span>'+nf(v)+' ('+Math.round(v/tot*100)+'٪)</span></div><div class="bar" style="width:'+(v/cs[0][1]*100)+'%"></div></div>').join('')||'<p>داده‌ای نیست.</p>')+'</div>'
 +'<div class="c"><b>همه موارد ماه</b>'+all.sort((a,b)=>b.d-a.d||b.ts-a.ts).map(row).join('')+'</div>'}
-function setBud(){const v=prompt('سقف بودجه ماهانه (تومان) — صفر یعنی بدون سقف:',D.bud.v||'');if(v===null)return;D.bud={v:+fa2en(v)||0,ts:Date.now()};save()}
+function setBud(){P('سقف بودجه',()=>{$('dc').innerHTML='<div class="c"><div class="r"><input id="bv" inputmode="numeric" value="'+(D.bud.v||'')+'" placeholder="سقف ماهانه (تومان) — صفر یعنی بدون سقف"></div><button class="p" onclick="D.bud={v:+fa2en($(\'bv\').value)||0,ts:Date.now()};save();home()">ذخیره</button></div>'})}
 function delRec(id){if(!confirm('این خرج تکراری متوقف شود؟'))return;const r=D.rec.find(x=>x.id==id);r.del=1;r.ts=Date.now();save()}
-function r3(){$('v3').innerHTML='<div class="c"><div class="m"><span>سقف بودجه ماهانه: <b>'+(D.bud.v?nf(D.bud.v)+' تومان':'تعیین نشده')+'</b></span><button onclick="setBud()">تغییر</button></div></div><div class="c"><b>تکراری‌های ماهانه</b>'+(D.rec.filter(r=>!r.del).map(r=>'<div class="it"><div>'+(r.t=='i'?'درآمد':'خرج')+' '+nf(r.a)+' — '+r.c+(r.n?' ('+r.n.replace(/</g,'&lt;')+')':'')+'<small>هر ماه، روز '+r.d+'</small></div><button class="d" onclick="delRec(\''+r.id+'\')">🗑</button></div>').join('')||'<p>موردی نیست. هنگام ثبت، «تکراری ماهانه» را بزنید.</p>')+'</div>'}
+function r3(){$('v3').innerHTML='<div class="c"><div class="m"><span>سقف بودجه ماهانه: <b>'+(D.bud.v?nf(D.bud.v)+' تومان':'تعیین نشده')+'</b></span><button onclick="setBud()">تغییر</button></div></div><div class="c"><b>تکراری‌های ماهانه</b>'+(D.rec.filter(r=>!r.del&&(!r.u||r.u===ME)).map(r=>'<div class="it"><div>'+(r.t=='i'?'درآمد':'خرج')+' '+nf(r.a)+' — '+r.c+(r.n?' ('+r.n.replace(/</g,'&lt;')+')':'')+'<small>هر ماه، روز '+r.d+'</small></div><button class="d" onclick="delRec(\''+r.id+'\')">🗑</button></div>').join('')||'<p>موردی نیست. هنگام ثبت، «تکراری ماهانه» را بزنید.</p>')+'</div>'}
 function mv(n){cur.m+=n;if(cur.m>12){cur.m=1;cur.y++}if(cur.m<1){cur.m=12;cur.y--}render()}
-function csv(){const r=[['تاریخ','نوع','دسته','مبلغ (تومان)','توضیح']].concat(live().sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d).map(x=>[x.y+'/'+x.m+'/'+x.d,x.t=='i'?'درآمد':'خرج',x.c,x.a,(x.n||'').replace(/"/g,'""')]));
-const t='\ufeff'+r.map(a=>a.map(v=>'"'+v+'"').join(',')).join('\n');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));l.download='expenses.csv';l.click()}
+function dl(b,n){const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=n;l.click()}
+function xls(){const e=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');const L=live().sort((a,b)=>a.y-b.y||a.m-b.m||a.d-b.d);
+const h='<html dir="rtl"><head><meta charset="utf-8"></head><body><table border="1"><tr><th>تاریخ</th><th>نوع</th><th>دسته</th><th>مبلغ (تومان)</th><th>توضیح</th></tr>'+L.map(x=>'<tr><td>'+x.y+'/'+x.m+'/'+x.d+'</td><td>'+(x.t=='i'?'درآمد':'خرج')+'</td><td>'+e(x.c)+'</td><td>'+x.a+'</td><td>'+e(x.n||'')+'</td></tr>').join('')+'</table></body></html>';
+dl(new Blob(['\ufeff'+h],{type:'application/vnd.ms-excel'}),'expenses.xls')}
+function png(){const all=live().filter(x=>x.y==cur.y&&x.m==cur.m),ms=ex(all),tot=ms.reduce((s,x)=>s+x.a,0),im=inc(all).reduce((s,x)=>s+x.a,0),by={};ms.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+const W=800,H=260+cs.length*50,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='rtl';g.textAlign='right';
+g.fillStyle='#0f766e';g.fillRect(0,0,W,70);g.fillStyle='#fff';g.font='bold 28px Tahoma';g.fillText('گزارش '+MN[cur.m-1]+' '+cur.y+' — '+(ME||''),W-20,45);
+g.fillStyle='#111';g.font='22px Tahoma';g.fillText('جمع خرج: '+nf(tot)+' تومان',W-20,115);g.fillText('جمع درآمد: '+nf(im)+' تومان',W-20,155);g.fillText('مانده: '+nf(im-tot)+' تومان',W-20,195);
+cs.forEach(([k,v],i)=>{const y=240+i*50;g.fillStyle='#111';g.font='18px Tahoma';g.fillText(k+' — '+nf(v),W-20,y);g.fillStyle='#0f766e';const w=Math.max(4,v/cs[0][1]*500);g.fillRect(W-20-w,y+8,w,12)});
+c.toBlob(b=>dl(b,'report.png'))}
+function openM(){const u=D.nts.filter(n=>n.to===ME&&!n.read).length;$('dr').innerHTML='<b>👤 '+esc(ME||'—')+'</b>'+(REAL&&REAL!==ME?' <small>(نمایش به‌جای)</small>':'')
++'<button onclick="go(\'\')">🏠 خانه</button><button onclick="go(\'kart\')">📋 کارتابل</button><button onclick="go(\'noti\')">🔔 اعلان‌ها'+(u?' ('+nf(u)+')':'')+'</button><button onclick="go(\'sync\')">☁️ همگام‌سازی</button><button onclick="closeM();png()">🖼 خروجی PNG (گزارش ماه)</button><button onclick="closeM();xls()">📊 خروجی اکسل</button><button onclick="go(\'mems\')">👥 اعضا / تست نقش</button><button onclick="go(\'ver\')">ℹ️ نسخه و تغییرات</button><button class="x" onclick="closeM()">بستن</button>';$('ov').style.display='block'}
+const TT={kart:'کارتابل',noti:'اعلان‌ها',sync:'همگام‌سازی',mems:'اعضا / تست نقش',ver:'نسخه و تغییرات'};
+function go(n){closeM();if(!n){home();return}P(TT[n],()=>window[n==='sync'?'syncP':n]())}
+function syncP(){const k=JSON.parse(localStorage.getItem(KEYS_LS)||'null');$('dc').innerHTML='<div class="c"><p>'+(k&&k.a?'✅ کلید روی این دستگاه ذخیره است.':'کلیدها هنوز وارد نشده.')+'</p><div class="r"><input id="ka" placeholder="Access key" autocomplete="off"></div><div class="r"><input id="ks" type="password" placeholder="Secret key" autocomplete="off"></div><div class="r"><button class="p" onclick="conn()">🔗 اتصال</button></div>'+(k&&k.a?'<div class="r"><button onclick="sync()">همگام‌سازی الان</button><button class="d" onclick="resetKeys();syncP()">پاک کردن کلید</button></div>':'')+'<small id="sm"></small></div>'}
+async function conn(){const a=$('ka').value.trim(),s2=$('ks').value.trim();if(!a||!s2){toast('هر دو کلید لازم است');return}localStorage.setItem(KEYS_LS,JSON.stringify({a,s:s2}));await sync();syncP()}
+function closeM(){$('ov').style.display='none'}
+function esc(t){return String(t).replace(/</g,'&lt;')}
+function badge(){const u=D.nts.filter(n=>n.to===ME&&!n.read).length,b=$('bdg');b.style.display=u?'':'none';b.textContent=nf(u)}
+function ver(){$('dc').innerHTML='<div class="c"><b>نسخه '+VER+'</b><br>۱.۲.۰ — هر گزینه منو صفحه جدا دارد، همگام‌سازی با صفحه ورود کلید و دکمه اتصال، بدون پنجره‌های پرسش.<br>۱.۱.۰ — منو، کارتابل، اعلان، اعضا و تست نقش، خروجی PNG و اکسل، تغییر کلید همگام‌سازی. هر عضو فقط خرج و درآمد خودش را می‌بیند.<br>۱.۰.x — ثبت خرج و درآمد، بودجه، تکراری، همگام‌سازی.</div>'}
+function mems(){const m=D.mem.filter(x=>!x.del);$('dc').innerHTML='<div class="c"><b>اعضا</b>'+m.map(x=>'<div class="it"><span>'+esc(x.n)+'</span><span><button onclick="asM(\''+x.id+'\')">نمایش به‌جای او</button></span></div>').join('')+'<div class="r"><input id="mn" placeholder="نام عضو جدید"><button class="p" onclick="addMem()">افزودن</button></div>'+(REAL!==ME?'<button onclick="ME=REAL;localStorage.setItem(\'personalAs\',\'\');after()">بازگشت به خودم</button>':'')+'<small>«نمایش به‌جای» فقط روی همین دستگاه است و برای دیدن برنامه از نگاه آن عضو است.</small></div>'}
+function addMem(){const n=$('mn').value.trim();if(!n)return;if(!D.mem.some(x=>!x.del&&x.n===n))D.mem.push({id:uid(),n,ts:Date.now()});save();mems()}
+function asM(id){const x=D.mem.find(m=>m.id===id);ME=x.n;after()}
+function after(){closeM();home()}
+function notify(to,t){D.nts.push({id:uid(),to,t,ts:Date.now(),read:0})}
+function noti(){const L=D.nts.filter(n=>n.to===ME).sort((a,b)=>b.ts-a.ts).slice(0,50);$('dc').innerHTML='<div class="c"><b>اعلان‌ها</b>'+(L.map(n=>'<div class="it'+(n.read?'':' nw')+'"><div>'+esc(n.t)+'<small>'+new Date(n.ts).toLocaleString('fa-IR')+'</small></div>'+(n.read?'':'<button onclick="rd(\''+n.id+'\')">متوجه شدم</button>')+'</div>').join('')||'<p>اعلانی نیست.</p>')+'</div>'}
+function rd(id){const n=D.nts.find(x=>x.id===id);n.read=1;n.ts2=n.ts;n.ts=Date.now();save();badge();noti()}
+function kart(){const mine=D.tasks.filter(t=>!t.del&&(t.to===ME||t.by===ME)).sort((a,b)=>b.ts-a.ts);const mem=D.mem.filter(x=>!x.del).map(x=>x.n);
+$('dc').innerHTML='<div class="c"><b>کارتابل</b>'+(mine.map(t=>'<div class="it"><div>'+esc(t.t)+'<small>از '+esc(t.by)+' به '+esc(t.to)+' — '+(t.st=='done'?'✅ انجام شد':'⏳ باز')+'</small></div>'+(t.st!='done'&&t.to===ME?'<button onclick="doneT(\''+t.id+'\')">انجام شد</button>':'')+'</div>').join('')||'<p>موردی نیست.</p>')+'</div><div class="c"><b>ارجاع جدید</b><div class="r"><input id="tt" placeholder="شرح کار"></div><div class="r"><select id="tu">'+mem.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button class="p" onclick="addT()">ارجاع</button></div></div>'}
+function addT(){const t=$('tt').value.trim(),to=$('tu').value;if(!t||!to){toast('شرح و عضو لازم است');return}D.tasks.push({id:uid(),t,by:ME,to,st:'open',ts:Date.now()});notify(to,'کار جدید از '+ME+': '+t);save();kart()}
+function doneT(id){const t=D.tasks.find(x=>x.id===id);t.st='done';t.ts=Date.now();notify(t.by,t.to+' این کار را انجام داد: '+t.t);save();kart()}
 const _h=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const _sh=async d=>_h(await crypto.subtle.digest('SHA-256',d));
 async function _hm(k,d){const K=await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',K,new TextEncoder().encode(d)))}
@@ -78,8 +111,8 @@ const K=getKeys();let k=await _hm(te.encode('AWS4'+K.s),ds);k=await _hm(k,'us-ea
 const hd={'x-amz-content-sha256':ph,'x-amz-date':amz,'Authorization':'AWS4-HMAC-SHA256 Credential='+K.a+'/'+sc+', SignedHeaders='+sh+', Signature='+await _hm(k,sts).then(_h)};if(ct)hd['Content-Type']=ct;
 return fetch('https://'+S3H+path,{method,body:body||undefined,headers:hd})}
 function mg(a,b){const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>{const y=m.get(x.id);if(!y||x.ts>y.ts)m.set(x.id,x)});return[...m.values()]}
-async function sync(){try{const g=await s3('GET','expenses.json');if(g.ok){const o=await g.json();D.items=mg(D.items,o.items);D.rec=mg(D.rec,o.rec);if(o.bud&&o.bud.ts>D.bud.ts)D.bud=o.bud}else if(g.status!==404)throw Error('خطا '+g.status);
-const p=await s3('PUT','expenses.json',new TextEncoder().encode(JSON.stringify(D)));if(!p.ok)throw Error('ارسال ناموفق ('+p.status+')');save();alert('همگام‌سازی شد ✅')}catch(e){alert('ناموفق: '+e.message)}}
+async function sync(){try{const g=await s3('GET','expenses.json');if(g.ok){const o=await g.json();D.items=mg(D.items,o.items);D.rec=mg(D.rec,o.rec);D.tasks=mg(D.tasks,o.tasks);D.nts=mg(D.nts,o.nts);D.mem=mg(D.mem,o.mem);if(o.bud&&o.bud.ts>D.bud.ts)D.bud=o.bud}else if(g.status!==404)throw Error('خطا '+g.status);
+const p=await s3('PUT','expenses.json',new TextEncoder().encode(JSON.stringify(D)));if(!p.ok)throw Error('ارسال ناموفق ('+p.status+')');save();toast('همگام‌سازی شد ✅')}catch(e){toast('ناموفق: '+e.message)}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 init();
 </script></body></html>

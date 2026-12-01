@@ -29,8 +29,9 @@ button{cursor:pointer}.p{background:#0f766e;color:#fff;border:0}.d{color:#b91c1c
 const CATS=['خوراک','حمل‌ونقل','خرید','قبوض','سلامت','تفریح','اجاره/قسط','سایر'];
 const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const S3H='gift.nodrive.ir',S3B='09391923535main',PFX='Personal/';
-const _A='__AK__',_S='__SK__';
-function _d(x){const k='pm-x7';return atob(x).split('').map((c,i)=>String.fromCharCode(c.charCodeAt(0)^k.charCodeAt(i%k.length))).join('')}
+const KEYS_LS='personalKeysV1';
+function getKeys(){let v=null;try{v=JSON.parse(localStorage.getItem(KEYS_LS)||'null')}catch(e){}if(v&&v.a&&v.s)return v;const a=(prompt('Access key را وارد کنید (فقط یک‌بار، روی همین دستگاه ذخیره می‌شود):')||'').trim(),s=(prompt('Secret key را وارد کنید:')||'').trim();if(!a||!s)throw Error('کلید وارد نشد');v={a,s};localStorage.setItem(KEYS_LS,JSON.stringify(v));return v}
+function resetKeys(){localStorage.removeItem(KEYS_LS);alert('کلیدها پاک شد. دفعه بعد دوباره پرسیده می‌شود.')}
 const K='personalExpV1';let D=JSON.parse(localStorage.getItem(K)||'{"items":[]}');D.rec=D.rec||[];D.bud=D.bud||{v:0,ts:0};let TY='e';let cur=null,TAB=1;
 const $=i=>document.getElementById(i);
 const nf=n=>Math.round(n).toLocaleString('fa-IR');
@@ -73,8 +74,8 @@ const _h=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('
 const _sh=async d=>_h(await crypto.subtle.digest('SHA-256',d));
 async function _hm(k,d){const K=await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',K,new TextEncoder().encode(d)))}
 async function s3(method,name,body){const te=new TextEncoder(),ph=await _sh(body||new Uint8Array(0)),path='/'+S3B+'/'+PFX+name,amz=new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),ds=amz.slice(0,8),ct=body?'application/json':'',sh=(ct?'content-type;':'')+'host;x-amz-content-sha256;x-amz-date',can=[method,path,'',ct?'content-type:'+ct:null,'host:'+S3H,'x-amz-content-sha256:'+ph,'x-amz-date:'+amz,'',sh,ph].filter(x=>x!==null).join('\n'),sc=ds+'/us-east-1/s3/aws4_request',sts=['AWS4-HMAC-SHA256',amz,sc,await _sh(te.encode(can))].join('\n');
-let k=await _hm(te.encode('AWS4'+_d(_S)),ds);k=await _hm(k,'us-east-1');k=await _hm(k,'s3');k=await _hm(k,'aws4_request');
-const hd={'x-amz-content-sha256':ph,'x-amz-date':amz,'Authorization':'AWS4-HMAC-SHA256 Credential='+_d(_A)+'/'+sc+', SignedHeaders='+sh+', Signature='+await _hm(k,sts).then(_h)};if(ct)hd['Content-Type']=ct;
+const K=getKeys();let k=await _hm(te.encode('AWS4'+K.s),ds);k=await _hm(k,'us-east-1');k=await _hm(k,'s3');k=await _hm(k,'aws4_request');
+const hd={'x-amz-content-sha256':ph,'x-amz-date':amz,'Authorization':'AWS4-HMAC-SHA256 Credential='+K.a+'/'+sc+', SignedHeaders='+sh+', Signature='+await _hm(k,sts).then(_h)};if(ct)hd['Content-Type']=ct;
 return fetch('https://'+S3H+path,{method,body:body||undefined,headers:hd})}
 function mg(a,b){const m=new Map((a||[]).map(x=>[x.id,x]));(b||[]).forEach(x=>{const y=m.get(x.id);if(!y||x.ts>y.ts)m.set(x.id,x)});return[...m.values()]}
 async function sync(){try{const g=await s3('GET','expenses.json');if(g.ok){const o=await g.json();D.items=mg(D.items,o.items);D.rec=mg(D.rec,o.rec);if(o.bud&&o.bud.ts>D.bud.ts)D.bud=o.bud}else if(g.status!==404)throw Error('خطا '+g.status);
